@@ -4087,7 +4087,7 @@
     try{
       const response=await fetch('https://zyraxzyro.ryugisama692.workers.dev/api/chat',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({messages:history.slice(-12),stream:true})
+        body:JSON.stringify({messages:history.slice(-12),stream:false})
       });
       if(!response.ok){
         const rawError=await response.text();

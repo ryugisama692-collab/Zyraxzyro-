@@ -1,10 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "zyroxzyra-ai",
+  "name": "zyraxzyro",
   "compatibility_date": "2026-12-10",
-  "ai": { "binding": "AI" },
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
-  }
+  },
+  "main": "api-worker.js",
+  "workers_dev": true
 }

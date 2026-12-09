@@ -143,7 +143,7 @@
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-blue-400">Langkah 1 dari 5</span>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Ketik Ide Cerita &amp; Buat Naskah Otomatis</h1>
-          <p class="text-sm text-slate-400 mt-1">Tulis ide apa saja dan atur durasi (maksimal 2 menit). AI otomatis mengisi ide, naskah, suara, model 3D, dan seluruh bagian storyboard—semuanya tetap bisa Anda ubah.</p>
+          <p class="text-sm text-slate-400 mt-1">Tulis ide apa saja dan atur durasi (maksimal 2 menit). Zyra AI menyusun cerita orisinal, naskah, dialog, prompt visual, dan storyboard lalu memasukkannya langsung ke editor.</p>
         </div>
       </div>
 
@@ -205,7 +205,7 @@
 
           <div class="md:col-span-4">
             <button id="btn-gen-sb" type="button" class="w-full px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white shadow-lg shadow-blue-600/25 transition cursor-pointer">
-              Buat Semua Otomatis dari Ide
+              Buat Semua dengan Zyra AI
             </button>
           </div>
         </div>
@@ -3190,11 +3190,86 @@
         aiVoiceStatus.textContent = 'Suara AI dihentikan.';
       });
 
-      document.getElementById('btn-gen-sb').addEventListener('click', () => {
-        stopAiVoice();
-        buildAutoStoryAndStoryboard();
-        showToast('Ide, naskah, suara, model 3D, dan storyboard berhasil dibuat!');
-      });
+      async function generateAiStoryboard() {
+        const btn = document.getElementById('btn-gen-sb');
+        const statusPill = document.getElementById('ide-status-pill');
+        const rawTopic = (sbTopicEl.value || '').trim();
+        if (rawTopic.length < 3) { showToast('Tulis ide cerita terlebih dahulu.'); sbTopicEl.focus(); return; }
+        const originalLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Zyra sedang menulis naskah…';
+        btn.classList.add('opacity-70');
+        statusPill.textContent = 'Zyra AI sedang bekerja';
+        statusPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30';
+        try {
+          stopAiVoice();
+          const totalSec = getClampedDurationSec();
+          const response = await fetch('https://zyraxzyro.ryugisama692.workers.dev/api/generate', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ topic: rawTopic, durationSeconds: totalSec, genre: sbGenreEl.options[sbGenreEl.selectedIndex]?.text || 'Roblox 3D' })
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok || !payload.ok || !payload.story) throw new Error(payload.detail || payload.error || 'Server AI belum dapat membuat naskah.');
+          const story = payload.story;
+          const scenes = Array.isArray(story.scenes) ? story.scenes : [];
+          if (scenes.length < 3) throw new Error('Naskah yang diterima belum lengkap. Coba lagi.');
+          setVisualMode('3d');
+          setDurationSec(totalSec);
+          activeAudioSource = 'tts';
+          if (voiceSourceSelect) voiceSourceSelect.value = 'tts';
+          updateVoiceSourceBadge();
+          const durations = splitDurationParts(totalSec, scenes.length);
+          currentStoryboard = scenes.map((item, idx) => {
+            const characterText = String(item.character || '').toLowerCase();
+            const actionText = String(item.action || '').toLowerCase();
+            const cameraText = String(item.camera || '').toLowerCase();
+            const sceneKey = /(bacon|rambut cokelat)/.test(characterText) ? 'bacon' : /(raja|ksatria|monster|penyihir|duel|naga)/.test(characterText + ' ' + item.title.toLowerCase()) ? 'duel' : 'noob';
+            const animKey = ['idle','walk','run','jump','clash','dance','sleep'].includes(actionText) ? actionText : 'idle';
+            const camKey = ['wide','closeup','orbit'].includes(cameraText) ? cameraText : 'wide';
+            return {
+              scene: idx + 1, durSec: durations[idx], dur: '',
+              title: String(item.title || 'Adegan ' + (idx + 1)),
+              meta: 'ZYRA AI • ' + String(item.character || 'Roblox') + ' • ' + String(item.environment || story.environment || 'Dunia Roblox'),
+              dialogue: String(item.dialogue || ''),
+              prompt: String(item.visual_prompt || item.prompt || ''),
+              studioPreset: { scene: sceneKey, anim: animKey, cam: camKey }
+            };
+          });
+          currentIdeaMeta = {
+            title: String(story.title || cleanTopicTitle(rawTopic)),
+            moral: String(story.moral || 'Petualangan, keberanian, dan persahabatan'),
+            idea: String(story.idea || rawTopic),
+            modelLabel: (Array.isArray(story.characters) ? story.characters.map(c => typeof c === 'string' ? c : c.name).filter(Boolean).join(', ') : 'Karakter Roblox orisinal'),
+            envLabel: String(story.environment || 'Dunia Roblox 3D'),
+            totalSec, partCount: currentStoryboard.length
+          };
+          recomputeTimeline();
+          customTitleEl.value = currentIdeaMeta.title;
+          customMoralEl.value = currentIdeaMeta.moral;
+          customIdeaEl.value = currentIdeaMeta.idea;
+          syncFullScriptTextarea();
+          if (currentStoryboard[0]?.studioPreset) {
+            const p0 = currentStoryboard[0].studioPreset;
+            selectScene(p0.scene); selectAnim(p0.anim); setCameraMode(p0.cam);
+          }
+          renderIdeaSummary();
+          renderStoryboard();
+          renderVoiceLinesList();
+          updateRenderPageSummary();
+          statusPill.textContent = 'Dibuat oleh Zyra AI';
+          statusPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          showToast('Naskah AI berhasil masuk ke storyboard dan editor!');
+        } catch (error) {
+          statusPill.textContent = 'Gagal membuat naskah AI';
+          statusPill.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+          showToast(error.message || 'Koneksi Zyra AI gagal.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = originalLabel;
+          btn.classList.remove('opacity-70');
+        }
+      }
+      document.getElementById('btn-gen-sb').addEventListener('click', generateAiStoryboard);
 
       document.getElementById('btn-export-sb').addEventListener('click', () => {
         const jsonTxt = JSON.stringify({
@@ -3984,16 +4059,53 @@
   async function askZyra(text){
     if(!text||send.disabled)return;
     addMessage(text,'user');input.value='';history.push({role:'user',content:text});
-    send.disabled=true;status.textContent='Zyra sedang menyusun jawaban…';
+    send.disabled=true;status.textContent='Zyra sedang menulis…';
+    let answer='';
+    let botEl=null, botBody=null;
     try{
       const response=await fetch('https://zyraxzyro.ryugisama692.workers.dev/api/chat',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({messages:history.slice(-12)})
+        body:JSON.stringify({messages:history.slice(-12),stream:true})
       });
       if(!response.ok)throw new Error((await response.text()).slice(0,220)||'Server AI belum tersedia');
-      const data=await response.json();
-      const answer=data.reply||data.output||'Belum ada jawaban dari server.';
-      addMessage(answer,'bot');history.push({role:'assistant',content:answer});
+      const contentType=response.headers.get('content-type')||'';
+      let data={};
+      if(contentType.includes('text/event-stream')&&response.body){
+        botEl=document.createElement('div');botEl.className='zyra-msg bot';
+        botBody=document.createElement('div');botBody.textContent='';botEl.appendChild(botBody);
+        messages.appendChild(botEl);
+        const reader=response.body.getReader(),decoder=new TextDecoder();
+        let buffer='';
+        while(true){
+          const {value,done}=await reader.read();
+          if(done)break;
+          buffer+=decoder.decode(value,{stream:true});
+          const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';
+          for(const line of lines){
+            if(!line.startsWith('data:'))continue;
+            const raw=line.slice(5).trim();
+            if(!raw||raw==='[DONE]')continue;
+            try{
+              const chunk=JSON.parse(raw);
+              const piece=chunk.response||chunk.result?.response||chunk.choices?.[0]?.delta?.content||'';
+              if(piece){answer+=piece;botBody.textContent=answer;messages.scrollTop=messages.scrollHeight;}
+            }catch(e){}
+          }
+        }
+        if(buffer.startsWith('data:')){
+          try{const chunk=JSON.parse(buffer.slice(5).trim());answer+=chunk.response||'';botBody.textContent=answer;}catch(e){}
+        }
+        if(!answer)throw new Error('AI mengakhiri streaming tanpa teks. Coba kirim ulang.');
+        const actions=document.createElement('div');actions.className='zyra-msg-actions';
+        const read=document.createElement('button');read.type='button';read.textContent='🔊 Bacakan';read.addEventListener('click',()=>speak(answer));
+        const copy=document.createElement('button');copy.type='button';copy.textContent='Salin';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(answer);copy.textContent='Tersalin'}catch(e){copy.textContent='Gagal menyalin'}});
+        actions.append(read,copy);botEl.appendChild(actions);
+      }else{
+        data=await response.json();
+        answer=data.reply||data.output||'Belum ada jawaban dari server.';
+        addMessage(answer,'bot');
+      }
+      history.push({role:'assistant',content:answer});
       if(Array.isArray(data.sources)&&data.sources.length){
         const sourceBox=document.createElement('div');sourceBox.className='zyra-msg bot';
         const heading=document.createElement('strong');heading.textContent='Sumber web:';sourceBox.appendChild(heading);
@@ -4010,8 +4122,9 @@
       status.textContent=data.searched?'Terhubung · Pencarian web digunakan':'Terhubung ke server Zyra AI';
       speak(answer);
     }catch(err){
-      const message='Koneksi AI gagal: '+(err.message||'Kesalahan jaringan')+'. Periksa server Zyra AI.';
-      addMessage(message,'bot');status.textContent='Server AI belum terhubung · '+(err.message||'Kesalahan jaringan');
+      const message='Koneksi AI gagal: '+(err.message||'Kesalahan jaringan');
+      if(botBody)botBody.textContent=message;else addMessage(message,'bot');
+      status.textContent='Koneksi Zyra AI bermasalah · '+(err.message||'Kesalahan jaringan');
     }finally{send.disabled=false;input.focus()}
   }
   form.addEventListener('submit',e=>{e.preventDefault();askZyra(input.value.trim())});

@@ -4045,10 +4045,10 @@
         return false;
       }
       if(data.aiBinding===true){
-        status.textContent='Terhubung ke Zyra AI';
+        status.textContent='AI aktif · '+(data.model||'Workers AI');
         return true;
       }
-      status.textContent='Backend aktif, tetapi binding Workers AI (AI) belum terpasang.';
+      status.textContent='Worker merespons, tetapi Workers AI belum terhubung. Periksa AI Binding di Cloudflare.';
       return false;
     }catch(error){
       status.textContent='Backend Zyra AI tidak dapat dijangkau: '+(error.message||'Periksa koneksi internet atau deployment Worker.');
@@ -4092,7 +4092,7 @@
       if(!response.ok){
         const rawError=await response.text();
         let serverError={};try{serverError=JSON.parse(rawError)}catch(e){}
-        const detail=[serverError.error,serverError.detail].filter(Boolean).join(' — ');
+        const detail=[serverError.error,serverError.code,serverError.detail].filter(Boolean).join(' — ');
         throw new Error(detail||rawError.slice(0,260)||('Server AI merespons HTTP '+response.status));
       }
       const contentType=response.headers.get('content-type')||'';

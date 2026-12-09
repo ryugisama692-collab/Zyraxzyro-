@@ -57,7 +57,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return json({ ok: true, service: "Zyroxzyra AI", status: "online", model: MODEL, features: ["chat-stream", "storyboard-generation", "web-search"] });
+      return json({ ok: true, aiBinding: Boolean(env.AI), service: "Zyroxzyra AI", status: "online", model: MODEL, features: ["chat-stream", "storyboard-generation", "web-search"] });
     }
     if (!env.AI) return json({ error: "Binding Workers AI belum tersedia." }, 503);
 
@@ -68,7 +68,7 @@ export default {
       catch { return json({ error: "Pencarian web gagal. Coba lagi nanti." }, 502); }
     }
 
-    if (url.pathname === "/api/generate" && request.method === "POST") {
+    if ((url.pathname === "/api/story" || url.pathname === "/api/generate") && request.method === "POST") {
       try {
         const body = await request.json();
         const topic = String(body.topic || "").trim().slice(0, 1200);
@@ -107,7 +107,7 @@ Format JSON WAJIB:
 Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         ];
         const result = await env.AI.run(MODEL, { messages, max_tokens: 3000, temperature: 0.72, reasoning_effort: "low" });
-        const raw = textOf(result);
+        const raw = cleanModelText(textOf(result));
         const story = parseModelJSON(raw);
         if (!Array.isArray(story.scenes) || story.scenes.length < 3) throw new Error("Storyboard AI belum lengkap. Silakan coba sekali lagi.");
         story.scenes = story.scenes.slice(0, 8).map((scene, index) => ({
@@ -164,7 +164,7 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
           temperature: 0.55,
           reasoning_effort: "low"
         });
-        const answer = textOf(result).trim();
+        const answer = cleanModelText(textOf(result));
         if (!answer) return json({ error: "Model AI belum mengembalikan jawaban." }, 502);
         return json({ reply: answer, sources, searched: wantsSearch, model: MODEL, service: "Zyroxzyra AI" });
       } catch (error) {

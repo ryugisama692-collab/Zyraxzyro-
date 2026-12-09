@@ -1,14 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "zyraxzyro",
+  "main": "cloudflare/zyraxzyro/worker.js",
   "compatibility_date": "2026-12-09",
+  "workers_dev": true,
   "ai": {
     "binding": "AI"
-  },
-  "assets": {
-    "directory": ".",
-    "binding": "ASSETS"
-  },
-  "main": "api-worker.js",
-  "workers_dev": true
+  }
 }

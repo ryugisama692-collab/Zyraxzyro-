@@ -193,7 +193,8 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         }));
         return json({ ok: true, story, model: MODEL });
       } catch (error) {
-        const failure = classifyAIError(error);\n        return json({ error: failure.message, code: failure.code, detail: String(error?.message || error).slice(0, 220) }, failure.status);
+        const failure = classifyAIError(error);
+        return json({ error: failure.message, code: failure.code, detail: String(error?.message || error).slice(0, 220) }, failure.status);
       }
     }
 
@@ -238,7 +239,8 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         if (!answer) return json({ error: "Model AI belum mengembalikan jawaban." }, 502);
         return json({ reply: answer, sources, searched: wantsSearch, model: MODEL, service: "Zyroxzyra AI" });
       } catch (error) {
-        const failure = classifyAIError(error);\n        return json({ error: failure.message, code: failure.code, detail: String(error?.message || error).slice(0, 220) }, failure.status);
+        const failure = classifyAIError(error);
+        return json({ error: failure.message, code: failure.code, detail: String(error?.message || error).slice(0, 220) }, failure.status);
       }
     }
     return json({ error: "Endpoint tidak ditemukan." }, 404);

@@ -6,6 +6,23 @@ const CORS = {
   "Cache-Control": "no-store"
 };
 const json = (data, status = 200) => Response.json(data, { status, headers: CORS });
+function classifyAIError(error) {
+  const message = String(error?.message || error || "Unknown AI error");
+  const lower = message.toLowerCase();
+  if (/quota|neurons|daily limit|billing|payment required|insufficient funds/.test(lower)) {
+    return { status: 429, code: "AI_QUOTA_OR_BILLING_LIMIT", message: "Batas penggunaan atau kuota Workers AI tercapai. Periksa AI > Usage dan Billing di Cloudflare." };
+  }
+  if (/rate.?limit|too many requests|\b429\b/.test(lower)) {
+    return { status: 429, code: "AI_RATE_LIMIT", message: "Permintaan Zyra AI terlalu sering. Tunggu sebentar lalu coba lagi." };
+  }
+  if (/capacity|overloaded|\b3040\b|temporarily unavailable/.test(lower)) {
+    return { status: 503, code: "AI_CAPACITY", message: "Model AI sedang penuh. Coba lagi beberapa saat." };
+  }
+  if (/unauthorized|forbidden|\b401\b|\b403\b|binding/.test(lower)) {
+    return { status: 503, code: "AI_CONFIGURATION", message: "Akses atau konfigurasi Workers AI bermasalah. Periksa AI Binding dan izin akun Cloudflare." };
+  }
+  return { status: 502, code: "AI_UPSTREAM_ERROR", message: "Workers AI gagal memproses permintaan." };
+}
 function cleanModelText(text) {
   return String(text ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 }
@@ -112,7 +129,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return json({ ok: true, aiBinding: Boolean(env.AI) });
+      return json({ ok: true, service: "Zyroxzyra AI", model: MODEL, aiBinding: Boolean(env.AI), status: env.AI ? "ready" : "missing_ai_binding" });
     }
     if (!env.AI) return json({ error: "Binding Workers AI belum tersedia." }, 503);
 
@@ -176,7 +193,8 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         }));
         return json({ ok: true, story, model: MODEL });
       } catch (error) {
-        return json({ error: "Zyra belum berhasil menyusun storyboard.", detail: String(error?.message || error).slice(0, 220) }, 502);
+        const failure = classifyAIError(error);
+        return json({ error: failure.message, code: failure.code, detail: String(error?.message || error).slice(0, 220) }, failure.status);
       }
     }
 
@@ -221,7 +239,8 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         if (!answer) return json({ error: "Model AI belum mengembalikan jawaban." }, 502);
         return json({ reply: answer, sources, searched: wantsSearch, model: MODEL, service: "Zyroxzyra AI" });
       } catch (error) {
-        return json({ error: "Zyra AI gagal memproses pesan.", detail: String(error?.message || error).slice(0, 220) }, 500);
+        const failure = classifyAIError(error);
+        return json({ error: failure.message, code: failure.code, detail: String(error?.message || error).slice(0, 220) }, failure.status);
       }
     }
     return json({ error: "Endpoint tidak ditemukan." }, 404);

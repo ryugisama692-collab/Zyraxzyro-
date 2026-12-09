@@ -6,6 +6,9 @@ const CORS = {
   "Cache-Control": "no-store"
 };
 const json = (data, status = 200) => Response.json(data, { status, headers: CORS });
+function cleanModelText(text) {
+  return String(text ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
 const textOf = (result) =>
   (typeof result?.response === "string" && result.response) ||
   (typeof result?.result?.response === "string" && result.result.response) ||
@@ -57,7 +60,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return json({ ok: true, aiBinding: Boolean(env.AI), service: "Zyroxzyra AI", status: "online", model: MODEL, features: ["chat-stream", "storyboard-generation", "web-search"] });
+      return json({ ok: true, aiBinding: Boolean(env.AI) });
     }
     if (!env.AI) return json({ error: "Binding Workers AI belum tersedia." }, 503);
 
@@ -106,7 +109,6 @@ Format JSON WAJIB:
 }
 Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         ];
-        const result = await env.AI.run(MODEL, { messages, max_tokens: 3000, temperature: 0.72, reasoning_effort: "low" });
         const raw = cleanModelText(textOf(result));
         const story = parseModelJSON(raw);
         if (!Array.isArray(story.scenes) || story.scenes.length < 3) throw new Error("Storyboard AI belum lengkap. Silakan coba sekali lagi.");
@@ -146,9 +148,8 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         if (body.stream && !wantsSearch) {
           const stream = await env.AI.run(MODEL, {
             messages: [{ role: "system", content: system }, ...messages],
-            max_tokens: 1100,
+            max_completion_tokens: 1100,
             temperature: 0.55,
-            reasoning_effort: "low",
             stream: true
           });
           return new Response(stream, { status: 200, headers: {
@@ -160,9 +161,8 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         }
         const result = await env.AI.run(MODEL, {
           messages: [{ role: "system", content: system }, ...messages],
-          max_tokens: 1100,
+          max_completion_tokens: 1100,
           temperature: 0.55,
-          reasoning_effort: "low"
         });
         const answer = cleanModelText(textOf(result));
         if (!answer) return json({ error: "Model AI belum mengembalikan jawaban." }, 502);

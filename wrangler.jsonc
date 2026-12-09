@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "zyroxzyra-ai",
-  "compatibility_date": "2026-12-09",
+  "compatibility_date": "2026-12-10",
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": ".",
     "binding": "ASSETS"

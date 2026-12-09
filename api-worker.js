@@ -9,6 +9,58 @@ const json = (data, status = 200) => Response.json(data, { status, headers: CORS
 function cleanModelText(text) {
   return String(text ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 }
+function stripThinkStream(stream) {
+  const decoder = new TextDecoder();
+  let pending = "";
+  let insideThink = false;
+  const processText = (input, flush = false) => {
+    pending += input;
+    let output = "";
+    while (pending) {
+      const lower = pending.toLowerCase();
+      if (insideThink) {
+        const end = lower.indexOf("</think>");
+        if (end >= 0) {
+          pending = pending.slice(end + 8);
+          insideThink = false;
+          continue;
+        }
+        if (flush) pending = "";
+        else pending = pending.slice(-7);
+        break;
+      }
+      const start = lower.indexOf("<think>");
+      if (start >= 0) {
+        output += pending.slice(0, start);
+        pending = pending.slice(start + 7);
+        insideThink = true;
+        continue;
+      }
+      if (flush) {
+        output += pending;
+        pending = "";
+      } else {
+        const safeLength = Math.max(0, pending.length - 6);
+        output += pending.slice(0, safeLength);
+        pending = pending.slice(safeLength);
+      }
+      break;
+    }
+    return output;
+  };
+  return stream.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      const decoded = typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+      const cleaned = processText(decoded);
+      if (cleaned) controller.enqueue(new TextEncoder().encode(cleaned));
+    },
+    flush(controller) {
+      const tail = decoder.decode();
+      const cleaned = processText(tail, true);
+      if (cleaned) controller.enqueue(new TextEncoder().encode(cleaned));
+    }
+  }));
+}
 const textOf = (result) =>
   (typeof result?.response === "string" && result.response) ||
   (typeof result?.result?.response === "string" && result.result.response) ||
@@ -152,7 +204,7 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
             temperature: 0.55,
             stream: true
           });
-          return new Response(stream, { status: 200, headers: {
+          return new Response(stripThinkStream(stream), { status: 200, headers: {
             ...CORS,
             "Content-Type": "text/event-stream; charset=utf-8",
             "Cache-Control": "no-cache, no-transform",

@@ -3918,7 +3918,7 @@
   <div id="zyra-ai-messages" aria-live="polite">
     <div class="zyra-msg bot">Halo! Aku Zyra AI. Aku bisa bantu membuat ide animasi Roblox, cerita, dialog, storyboard, dan arahan adegan. Ada proyek apa hari ini?</div>
   </div>
-  <div id="zyra-ai-status">Mode demo · Hubungkan backend untuk mengaktifkan AI sungguhan.</div>
+  <div id="zyra-ai-status">Menghubungkan ke Zyra AI...</div>
   <form id="zyra-ai-form">
     <input id="zyra-ai-input" autocomplete="off" maxlength="4000" placeholder="Tulis ide animasimu..." aria-label="Pesan untuk Zyra AI">
     <button id="zyra-ai-send" type="submit">Kirim</button>
@@ -3949,14 +3949,14 @@
     e.preventDefault();const text=input.value.trim();if(!text)return;
     addMessage(text,'user');input.value='';history.push({role:'user',content:text});send.disabled=true;status.textContent='Zyra sedang berpikir…';
     try{
-      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-12)})});
+      const response=await fetch('https://zyraxzyro.ryugisama692.workers.dev/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-12)})});
       if(!response.ok) throw new Error((await response.text()).slice(0,250)||'Backend belum tersedia');
       const data=await response.json();const answer=data.reply||data.output||'Belum ada jawaban dari server.';
       addMessage(answer,'bot');history.push({role:'assistant',content:answer});status.textContent='Terhubung ke Zyra AI · Respons dari server';
     }catch(err){
       const isMissing=err instanceof TypeError || /404|Failed to fetch|NetworkError/i.test(err.message);
-      const reply=demoReply(text);addMessage(reply,'bot');
-      status.textContent=isMissing?'Mode demo · Backend /api/chat belum aktif.':'Mode demo · Backend gagal: '+err.message;
+      const reply='Maaf, koneksi Zyra AI gagal: '+(err.message||'Kesalahan jaringan')+'. Coba muat ulang halaman.';addMessage(reply,'bot');
+      status.textContent='Koneksi AI gagal · '+(err.message||'Kesalahan jaringan');
     }finally{send.disabled=false;input.focus()}
   });
 })();

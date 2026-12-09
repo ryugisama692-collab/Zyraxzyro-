@@ -129,7 +129,24 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return json({ ok: true, service: "Zyroxzyra AI", model: MODEL, aiBinding: Boolean(env.AI), status: env.AI ? "ready" : "missing_ai_binding" });
+      let databaseStatus = "missing_d1_binding";
+      if (env.DB && typeof env.DB.prepare === "function") {
+        try {
+          const probe = await env.DB.prepare("SELECT 1 AS ok").first();
+          databaseStatus = probe?.ok === 1 ? "ready" : "query_failed";
+        } catch {
+          databaseStatus = "query_failed";
+        }
+      }
+      return json({
+        ok: true,
+        service: "Zyroxzyra AI",
+        model: MODEL,
+        aiBinding: Boolean(env.AI),
+        databaseBinding: Boolean(env.DB),
+        databaseStatus,
+        status: env.AI && databaseStatus === "ready" ? "ready" : "degraded"
+      });
     }
     if (!env.AI) return json({ error: "Binding Workers AI belum tersedia." }, 503);
 

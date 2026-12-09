@@ -41,3 +41,10 @@ Branch: audit/zyroxzyra-rebuild-2026-12-10
 
 ## Release rule
 Do not remove maintenance mode or announce completion until the restored/rebuilt Worker, AI backend, auth, package page, role controls, D1 behavior, and Studio flows pass their tests.
+
+## Additional high-priority security finding
+- The recovered Studio HTML calls the AI Worker directly from the browser at `https://zyraxzyro.ryugisama692.workers.dev/api/chat` and `/api/generate`.
+- The recovered AI Worker source exposes those endpoints without an application session check, plan check, quota check, or rate limit. CORS is also wildcard.
+- Therefore the current frontend-to-AI architecture can bypass any package/plan restrictions implemented only in the main Worker. This is a confirmed design gap in the recovered source and must be fixed before release.
+- Required fix: route all AI requests through authenticated same-origin main-Worker endpoints; verify session, user status, plan entitlement, daily usage and rate limits there; protect the AI backend with a server-only service binding or secret; never place the secret in browser code.
+- Do not enable the public AI endpoints in production until this protection is implemented and tested.

@@ -4,7 +4,10 @@
   "main": "cloudflare/zyraxzyro/worker.js",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
-  "ai": {
-    "binding": "AI"
-  }
+  "ai": { "binding": "AI" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "zyroxzyra_accounts",
+    "database_id": "86f52e62-6e49-4dc5-9034-3a3c8228e0b5"
+  }]
 }

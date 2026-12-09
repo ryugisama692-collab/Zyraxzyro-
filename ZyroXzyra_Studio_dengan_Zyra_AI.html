@@ -4030,7 +4030,7 @@
   const voiceButton=document.getElementById('zyra-ai-voice');
   const stopButton=document.getElementById('zyra-ai-stop');
   const history=[];
-  const cleanAnswer=value=>String(value??'').replace(/<think\\b[^>]*>[\\s\\S]*?<\\/think\\s*>/gi,'').trim();
+  const cleanAnswer=value=>String(value??'').replace(/<think\b[^>]*>[\s\S]*?<\/think\s*>/gi,'').trim();
   let voiceEnabled=true;
   let recognition=null;
   const speechSupported=!!(window.speechSynthesis && window.SpeechSynthesisUtterance);

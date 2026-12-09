@@ -1,6 +1,6 @@
 name = "zyraxzyro"
 main = "worker.js"
-compatibility_date = "2026-12-10"
+compatibility_date = "2026-12-09"
 workers_dev = true
 
 [ai]

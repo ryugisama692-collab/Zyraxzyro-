@@ -161,6 +161,7 @@ Format JSON WAJIB:
 }
 Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
         ];
+        const result = await env.AI.run(MODEL, { messages, max_completion_tokens: 3000, temperature: 0.72 });
         const raw = cleanModelText(textOf(result));
         const story = parseModelJSON(raw);
         if (!Array.isArray(story.scenes) || story.scenes.length < 3) throw new Error("Storyboard AI belum lengkap. Silakan coba sekali lagi.");
@@ -204,7 +205,7 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
             temperature: 0.55,
             stream: true
           });
-          return new Response(stripThinkStream(stream), { status: 200, headers: {
+          return new Response(stream, { status: 200, headers: {
             ...CORS,
             "Content-Type": "text/event-stream; charset=utf-8",
             "Cache-Control": "no-cache, no-transform",

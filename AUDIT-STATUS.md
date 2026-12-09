@@ -48,3 +48,11 @@ Do not remove maintenance mode or announce completion until the restored/rebuilt
 - Therefore the current frontend-to-AI architecture can bypass any package/plan restrictions implemented only in the main Worker. This is a confirmed design gap in the recovered source and must be fixed before release.
 - Required fix: route all AI requests through authenticated same-origin main-Worker endpoints; verify session, user status, plan entitlement, daily usage and rate limits there; protect the AI backend with a server-only service binding or secret; never place the secret in browser code.
 - Do not enable the public AI endpoints in production until this protection is implemented and tested.
+
+## Agreed package rules recovered from prior project decisions
+- Rakyat: free; restricted model selection; no Zyra AI; 2 animation renders per 24-hour cycle, each up to 2 minutes.
+- Bangsawan: Rp50,000; expanded model access; Zyra AI enabled; 1–10 videos/day (each max 2 minutes); 40 Zyra AI tokens/day; one chat message consumes one token.
+- Raja: Rp99,000; all standard features; 100 Zyra AI tokens/day.
+- Admin: trusted staff role; access to all models and presets; unlimited daily Zyra AI credits and renders; max render duration remains 2 minutes. Admin stays below Owner and cannot alter core system, plans, payments, or Owner access without Owner approval.
+- Owner: full authority, including approving/rejecting important Admin change requests.
+- Payment status: paid plans are temporarily activated by package-specific vouchers; QRIS/payment gateway is not to be enabled yet. Voucher validation must enforce package, usage limit, and expiry.

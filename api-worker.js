@@ -205,7 +205,7 @@ Pastikan scenes tepat ${count} item dan semua nilai berupa string.` }
             temperature: 0.55,
             stream: true
           });
-          return new Response(stream, { status: 200, headers: {
+          return new Response(stripThinkStream(stream), { status: 200, headers: {
             ...CORS,
             "Content-Type": "text/event-stream; charset=utf-8",
             "Cache-Control": "no-cache, no-transform",

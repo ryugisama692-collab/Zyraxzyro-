@@ -4033,7 +4033,28 @@
   let voiceEnabled=true;
   let recognition=null;
   const speechSupported=!!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-  launcher.addEventListener('click',()=>{panel.classList.add('open');input.focus()});
+  async function checkZyraHealth(){
+    status.textContent='Memeriksa koneksi Zyra AI…';
+    try{
+      const response=await fetch('https://zyraxzyro.ryugisama692.workers.dev/health',{method:'GET',cache:'no-store'});
+      let data={};try{data=await response.json()}catch(e){}
+      if(!response.ok){
+        const reason=data.error||data.detail||('HTTP '+response.status);
+        status.textContent='Backend Zyra AI bermasalah: '+reason;
+        return false;
+      }
+      if(data.aiBinding===true){
+        status.textContent='Terhubung ke Zyra AI';
+        return true;
+      }
+      status.textContent='Backend aktif, tetapi binding Workers AI (AI) belum terpasang.';
+      return false;
+    }catch(error){
+      status.textContent='Backend Zyra AI tidak dapat dijangkau: '+(error.message||'Periksa koneksi internet atau deployment Worker.');
+      return false;
+    }
+  }
+  launcher.addEventListener('click',()=>{panel.classList.add('open');checkZyraHealth();input.focus()});
   close.addEventListener('click',()=>{panel.classList.remove('open');if(speechSupported)window.speechSynthesis.cancel()});
   function speak(text){
     if(!voiceEnabled||!speechSupported)return;
@@ -4067,7 +4088,12 @@
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({messages:history.slice(-12),stream:true})
       });
-      if(!response.ok)throw new Error((await response.text()).slice(0,220)||'Server AI belum tersedia');
+      if(!response.ok){
+        const rawError=await response.text();
+        let serverError={};try{serverError=JSON.parse(rawError)}catch(e){}
+        const detail=[serverError.error,serverError.detail].filter(Boolean).join(' — ');
+        throw new Error(detail||rawError.slice(0,260)||('Server AI merespons HTTP '+response.status));
+      }
       const contentType=response.headers.get('content-type')||'';
       let data={};
       if(contentType.includes('text/event-stream')&&response.body){
@@ -4124,7 +4150,7 @@
     }catch(err){
       const message='Koneksi AI gagal: '+(err.message||'Kesalahan jaringan');
       if(botBody)botBody.textContent=message;else addMessage(message,'bot');
-      status.textContent='Koneksi Zyra AI bermasalah · '+(err.message||'Kesalahan jaringan');
+      status.textContent='Zyra AI gagal: '+(err.message||'Kesalahan jaringan')+' · Mode demo tidak digunakan.';
     }finally{send.disabled=false;input.focus()}
   }
   form.addEventListener('submit',e=>{e.preventDefault();askZyra(input.value.trim())});

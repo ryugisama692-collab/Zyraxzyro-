@@ -4030,6 +4030,7 @@
   const voiceButton=document.getElementById('zyra-ai-voice');
   const stopButton=document.getElementById('zyra-ai-stop');
   const history=[];
+  const cleanAnswer=value=>String(value??'').replace(/<think\\b[^>]*>[\\s\\S]*?<\\/think\\s*>/gi,'').trim();
   let voiceEnabled=true;
   let recognition=null;
   const speechSupported=!!(window.speechSynthesis && window.SpeechSynthesisUtterance);
@@ -4114,7 +4115,7 @@
             try{
               const chunk=JSON.parse(raw);
               const piece=chunk.response||chunk.result?.response||chunk.choices?.[0]?.delta?.content||'';
-              if(piece){answer+=piece;botBody.textContent=answer;messages.scrollTop=messages.scrollHeight;}
+              if(piece){answer+=piece;botBody.textContent=cleanAnswer(answer);messages.scrollTop=messages.scrollHeight;}
             }catch(e){}
           }
         }
@@ -4128,9 +4129,11 @@
         actions.append(read,copy);botEl.appendChild(actions);
       }else{
         data=await response.json();
-        answer=data.reply||data.output||'Belum ada jawaban dari server.';
+        answer=cleanAnswer(data.reply||data.output||'Belum ada jawaban dari server.');
         addMessage(answer,'bot');
       }
+      answer=cleanAnswer(answer);
+      if(botBody)botBody.textContent=answer;
       history.push({role:'assistant',content:answer});
       if(Array.isArray(data.sources)&&data.sources.length){
         const sourceBox=document.createElement('div');sourceBox.className='zyra-msg bot';

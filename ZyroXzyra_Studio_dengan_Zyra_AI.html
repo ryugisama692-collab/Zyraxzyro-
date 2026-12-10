@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zyroxzyra Studio — Pembuat Animasi Roblox 3D Otomatis</title>
+  <script>window.ZYROXZYRA_API_BASE = 'https://zyraxzyro.ryugisama692.workers.dev';</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -3208,7 +3209,7 @@
         try {
           stopAiVoice();
           const totalSec = getClampedDurationSec();
-          const response = await fetch('/api/generate', {
+          const response = await fetch(window.ZYROXZYRA_API_BASE + '/api/generate', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ topic: rawTopic, durationSeconds: totalSec, genre: sbGenreEl.options[sbGenreEl.selectedIndex]?.text || 'Roblox 3D' })
           });
@@ -3291,7 +3292,7 @@
       }
       async function studioProjectRequest(path, options = {}) {
         const token = getStudioProjectToken();
-        const response = await fetch('/api/studio/projects' + path, {
+        const response = await fetch(window.ZYROXZYRA_API_BASE + '/api/studio/projects' + path, {
           ...options,
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...(options.headers || {}) }
         });
@@ -4170,7 +4171,7 @@
   async function checkZyraHealth(){
     status.textContent='Memeriksa koneksi Zyra AI…';
     try{
-      const response=await fetch('/health',{method:'GET',cache:'no-store'});
+      const response=await fetch(window.ZYROXZYRA_API_BASE + '/health',{method:'GET',cache:'no-store'});
       let data={};try{data=await response.json()}catch(e){}
       if(!response.ok){
         const reason=data.error||data.detail||('HTTP '+response.status);
@@ -4218,7 +4219,7 @@
     let answer='';
     let botEl=null, botBody=null;
     try{
-      const response=await fetch('/api/chat',{
+      const response=await fetch(window.ZYROXZYRA_API_BASE + '/api/chat',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({messages:history.slice(-12),stream:false})
       });

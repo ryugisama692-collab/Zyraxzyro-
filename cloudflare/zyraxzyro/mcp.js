@@ -203,9 +203,7 @@ export async function handleMcpRequest(request, env) {
   const url = new URL(request.url);
   if (url.pathname !== "/mcp") return null;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  if (request.method === "GET") {
-    return json({ service: "Zyroxzyra Studio MCP", transport: "Streamable HTTP", endpoint: "/mcp", authenticated: true });
-  }
+  if (request.method === "GET") return new Response(null, { status: 405, headers: { ...cors, Allow: "POST, OPTIONS" } });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!isAuthorized(request, env)) return json({ error: "Unauthorized. Configure MCP_API_KEY as a Cloudflare Worker secret." }, 401, { "WWW-Authenticate": "Bearer" });
   let message;

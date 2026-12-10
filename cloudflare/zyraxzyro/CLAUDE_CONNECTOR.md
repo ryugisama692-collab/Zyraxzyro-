@@ -27,8 +27,8 @@ The worker must have its existing Workers AI binding and D1 binding configured. 
 
 ## Claude setup
 
-1. Deploy the Worker and identify its public Workers URL in the Cloudflare dashboard.
-2. Confirm the public endpoint is `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp`.
+1. Worker `zyraxzyro` is deployed on the account's workers.dev subdomain.
+2. The public endpoint is `https://zyraxzyro.ryugisama692.workers.dev/mcp`.
 3. In Claude, open **Customize → Connectors → Add custom connector** (the labels may vary by client).
 4. Name it **Zyroxzyra Studio** and enter the full HTTPS MCP URL ending in `/mcp`.
 5. Choose **API key** authentication and send the key as **Authorization: Bearer**.
@@ -36,7 +36,7 @@ The worker must have its existing Workers AI binding and D1 binding configured. 
 
 ## Smoke checks
 
-- Open `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/health` in a browser to check the Worker. The MCP endpoint itself accepts authenticated POST requests at `/mcp`.
+- Open `https://zyraxzyro.ryugisama692.workers.dev/health` in a browser to check the Worker. The MCP endpoint itself accepts authenticated POST requests at `/mcp`.
 - In Claude, connect the connector and call `studio_status`.
 - Test `ask_zyra` and `generate_storyboard`.
 - Test project CRUD using a small test project before storing important work.
@@ -62,3 +62,11 @@ npx wrangler secret put STUDIO_API_KEY
 ```
 
 Konektor MCP Claude tetap menggunakan `MCP_API_KEY` seperti petunjuk di atas.
+
+
+## Deployment state (10 December 2026)
+
+- Worker code with the MCP endpoint and Studio project API has been deployed to `zyraxzyro`.
+- The `studio_projects` D1 table and index have been applied to the configured database.
+- Configure two separate Worker secrets before use: `MCP_API_KEY` and `STUDIO_API_KEY`. They are intentionally not stored in this repository.
+- The Studio frontend calls the deployed Worker origin directly, so it can work when the HTML is hosted on a separate static-site provider.

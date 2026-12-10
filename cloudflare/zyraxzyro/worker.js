@@ -3,7 +3,7 @@ const MODEL = "@cf/qwen/qwen3.8-27b";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Cache-Control": "no-store"
 };
 const json = (data, status = 200) => Response.json(data, { status, headers: CORS });
@@ -150,6 +150,51 @@ export default {
         databaseStatus,
         status: env.AI && databaseStatus === "ready" ? "ready" : "degraded"
       });
+    }
+    if (url.pathname.startsWith("/api/studio/projects")) {
+      if (request.headers.get("Authorization") !== `Bearer ${env.MCP_API_KEY || ""}` || !env.MCP_API_KEY) {
+        return json({ error: "Unauthorized. Masukkan kunci Studio yang sama dengan MCP_API_KEY." }, 401);
+      }
+      if (!env.DB) return json({ error: "Database D1 belum terhubung." }, 503);
+      const parts = url.pathname.split("/").filter(Boolean);
+      const projectId = parts.length > 3 ? decodeURIComponent(parts[3]) : "";
+      try {
+        if (request.method === "GET" && !projectId) {
+          const rows = await env.DB.prepare("SELECT id, title, description, created_at, updated_at FROM studio_projects ORDER BY updated_at DESC LIMIT 100").all();
+          return json({ projects: rows.results || [] });
+        }
+        if (request.method === "GET" && projectId) {
+          const row = await env.DB.prepare("SELECT id, title, description, project_data, created_at, updated_at FROM studio_projects WHERE id = ?").bind(projectId).first();
+          if (!row) return json({ error: "Proyek tidak ditemukan." }, 404);
+          return json({ ...row, project_data: JSON.parse(row.project_data) });
+        }
+        if (request.method === "POST" && !projectId) {
+          const body = await request.json();
+          const title = String(body.title || "").trim().slice(0, 180);
+          if (!title || !body.project_data || typeof body.project_data !== "object") return json({ error: "Judul dan data proyek wajib diisi." }, 400);
+          const data = JSON.stringify(body.project_data);
+          if (data.length > 500000) return json({ error: "Data proyek melebihi 500 KB." }, 413);
+          const id = crypto.randomUUID(), now = new Date().toISOString();
+          await env.DB.prepare("INSERT INTO studio_projects (id,title,description,project_data,created_at,updated_at) VALUES (?,?,?,?,?,?)")
+            .bind(id,title,String(body.description || "").slice(0,3000),data,now,now).run();
+          return json({ saved: true, project_id: id, title, updated_at: now }, 201);
+        }
+        if (request.method === "PUT" && projectId) {
+          const body = await request.json();
+          const old = await env.DB.prepare("SELECT id,title,description,project_data FROM studio_projects WHERE id = ?").bind(projectId).first();
+          if (!old) return json({ error: "Proyek tidak ditemukan." }, 404);
+          const title = body.title === undefined ? old.title : String(body.title).trim().slice(0,180);
+          const description = body.description === undefined ? old.description : String(body.description).slice(0,3000);
+          const data = body.project_data === undefined ? old.project_data : JSON.stringify(body.project_data);
+          if (!title || data.length > 500000) return json({ error: "Judul kosong atau data proyek terlalu besar." }, 400);
+          const now = new Date().toISOString();
+          await env.DB.prepare("UPDATE studio_projects SET title=?,description=?,project_data=?,updated_at=? WHERE id=?").bind(title,description,data,now,projectId).run();
+          return json({ updated: true, project_id: projectId, title, updated_at: now });
+        }
+        return json({ error: "Method atau endpoint proyek tidak didukung." }, 405);
+      } catch (error) {
+        return json({ error: "Operasi proyek gagal.", detail: String(error?.message || error).slice(0,180) }, 500);
+      }
     }
     if (!env.AI) return json({ error: "Binding Workers AI belum tersedia." }, 503);
 

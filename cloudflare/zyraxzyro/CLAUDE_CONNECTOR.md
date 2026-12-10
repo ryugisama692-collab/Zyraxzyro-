@@ -66,7 +66,8 @@ Konektor MCP Claude tetap menggunakan `MCP_API_KEY` seperti petunjuk di atas.
 
 ## Deployment state (10 December 2026)
 
-- Worker code with the MCP endpoint and Studio project API has been deployed to `zyraxzyro`.
-- The `studio_projects` D1 table and index have been applied to the configured database.
-- Configure two separate Worker secrets before use: `MCP_API_KEY` and `STUDIO_API_KEY`. They are intentionally not stored in this repository.
-- The Studio frontend calls the deployed Worker origin directly, so it can work when the HTML is hosted on a separate static-site provider.
+- Worker code with the MCP endpoint and Studio project API was deployed to `zyraxzyro` on 10 December 2026.
+- The `studio_projects` D1 table and index were applied to the configured `zyroxzyra_accounts` database.
+- Separate `MCP_API_KEY` and `STUDIO_API_KEY` Worker secrets have been configured. Their values are intentionally not stored in this repository.
+- The Studio frontend calls `https://zyraxzyro.ryugisama692.workers.dev` directly, so it can work when the HTML is hosted on a separate static-site provider.
+- Cloudflare confirmed the upload and secret-triggered deployments. Perform the browser `/health` check and Claude `studio_status` call after connecting to verify runtime behavior.

@@ -490,6 +490,10 @@
           <button id="btn-play-movie" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
             Pratinjau Semua (Suara AI + 3D)
           </button>
+          <button id="studio-project-save" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">Simpan Proyek</button>
+          <select id="studio-project-select" aria-label="Pilih proyek tersimpan" class="max-w-[180px] px-2.5 py-2 rounded-xl text-xs bg-slate-900 border border-slate-700 text-white"><option value="">Pilih proyek tersimpan</option></select>
+          <button id="studio-project-load" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">Muat</button>
+          <button id="studio-project-refresh" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">Segarkan</button>
           <button id="btn-export-sb" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
             Salin JSON
           </button>
@@ -3270,6 +3274,135 @@
         }
       }
       document.getElementById('btn-gen-sb').addEventListener('click', generateAiStoryboard);
+
+      // =========================================================
+      //  PERSISTENSI PROYEK BERSAMA CLAUDE (D1)
+      //  Kunci hanya disimpan di memori halaman, tidak di HTML/storage.
+      // =========================================================
+      let studioProjectToken = '';
+      let activeStudioProjectId = '';
+      const studioProjectSelect = document.getElementById('studio-project-select');
+      function getStudioProjectToken() {
+        if (studioProjectToken) return studioProjectToken;
+        const value = window.prompt('Masukkan MCP_API_KEY Cloudflare untuk mengakses proyek bersama:');
+        if (!value || value.trim().length < 24) throw new Error('Kunci tidak valid atau dibatalkan.');
+        studioProjectToken = value.trim();
+        return studioProjectToken;
+      }
+      async function studioProjectRequest(path, options = {}) {
+        const token = getStudioProjectToken();
+        const response = await fetch('/api/studio/projects' + path, {
+          ...options,
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...(options.headers || {}) }
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 401) studioProjectToken = '';
+          throw new Error(payload.error || 'Permintaan proyek gagal (HTTP ' + response.status + ').');
+        }
+        return payload;
+      }
+      function buildStudioProjectData() {
+        const totalSec = currentIdeaMeta?.totalSec || getClampedDurationSec();
+        return {
+          schema_version: 1,
+          topic: sbTopicEl.value || currentIdeaMeta?.idea || '',
+          genre: sbGenreEl.value || 'auto',
+          duration_seconds: totalSec,
+          idea: currentIdeaMeta ? { ...currentIdeaMeta } : {
+            title: customTitleEl.value || sbTopicEl.value || 'Proyek Baru',
+            moral: customMoralEl.value || '',
+            idea: customIdeaEl.value || sbTopicEl.value || '',
+            totalSec,
+            partCount: currentStoryboard.length
+          },
+          scenes: currentStoryboard.map(scene => ({ ...scene, studioPreset: scene.studioPreset ? { ...scene.studioPreset } : null })),
+          custom: {
+            title: customTitleEl.value || '',
+            moral: customMoralEl.value || '',
+            idea: customIdeaEl.value || '',
+            full_script: customFullScriptEl.value || ''
+          }
+        };
+      }
+      async function refreshStudioProjects() {
+        try {
+          const payload = await studioProjectRequest('');
+          const projects = Array.isArray(payload.projects) ? payload.projects : [];
+          studioProjectSelect.innerHTML = '<option value="">Pilih proyek tersimpan</option>';
+          projects.forEach(project => {
+            const option = document.createElement('option');
+            option.value = project.id;
+            option.textContent = project.title + ' • ' + new Date(project.updated_at).toLocaleString();
+            studioProjectSelect.appendChild(option);
+          });
+          if (activeStudioProjectId) studioProjectSelect.value = activeStudioProjectId;
+          showToast(projects.length + ' proyek ditemukan di database bersama.');
+        } catch (error) { showToast(error.message); }
+      }
+      document.getElementById('studio-project-save').addEventListener('click', async () => {
+        try {
+          const data = buildStudioProjectData();
+          const title = String(data.idea.title || customTitleEl.value || sbTopicEl.value || '').trim();
+          if (!title) { showToast('Buat storyboard atau isi judul proyek dahulu.'); return; }
+          const body = { title, description: String(data.idea.idea || '').slice(0, 3000), project_data: data };
+          const result = activeStudioProjectId
+            ? await studioProjectRequest('/' + encodeURIComponent(activeStudioProjectId), { method: 'PUT', body: JSON.stringify(body) })
+            : await studioProjectRequest('', { method: 'POST', body: JSON.stringify(body) });
+          activeStudioProjectId = result.project_id || activeStudioProjectId;
+          await refreshStudioProjects();
+          studioProjectSelect.value = activeStudioProjectId;
+          showToast(activeStudioProjectId ? 'Proyek berhasil disimpan ke database bersama.' : 'Proyek tersimpan.');
+        } catch (error) { showToast(error.message); }
+      });
+      document.getElementById('studio-project-refresh').addEventListener('click', refreshStudioProjects);
+      document.getElementById('studio-project-load').addEventListener('click', async () => {
+        const id = studioProjectSelect.value;
+        if (!id) { showToast('Pilih proyek yang ingin dimuat.'); return; }
+        try {
+          const saved = await studioProjectRequest('/' + encodeURIComponent(id));
+          const data = saved.project_data || {};
+          const meta = data.idea || {};
+          const scenes = Array.isArray(data.scenes) ? data.scenes : [];
+          if (!scenes.length) throw new Error('Proyek ini belum memiliki data storyboard.');
+          activeStudioProjectId = saved.id;
+          sbTopicEl.value = data.topic || meta.idea || '';
+          if (data.genre) sbGenreEl.value = data.genre;
+          setDurationSec(Number(data.duration_seconds || meta.totalSec || 60));
+          currentIdeaMeta = {
+            title: String(meta.title || saved.title || 'Proyek Zyroxzyra'),
+            moral: String(meta.moral || ''),
+            idea: String(meta.idea || data.topic || ''),
+            modelLabel: String(meta.modelLabel || 'Proyek tersimpan'),
+            envLabel: String(meta.envLabel || 'Zyroxzyra Studio'),
+            totalSec: Number(meta.totalSec || data.duration_seconds || 60),
+            partCount: scenes.length
+          };
+          currentStoryboard = scenes.map((scene, index) => ({
+            ...scene,
+            scene: Number(scene.scene || index + 1),
+            durSec: Number(scene.durSec || 10),
+            studioPreset: scene.studioPreset || { scene: 'noob', anim: 'idle', cam: 'wide' }
+          }));
+          const custom = data.custom || {};
+          customTitleEl.value = custom.title || currentIdeaMeta.title;
+          customMoralEl.value = custom.moral || currentIdeaMeta.moral;
+          customIdeaEl.value = custom.idea || currentIdeaMeta.idea;
+          customFullScriptEl.value = custom.full_script || '';
+          recomputeTimeline();
+          if (currentStoryboard[0]?.studioPreset) {
+            const first = currentStoryboard[0].studioPreset;
+            selectScene(first.scene); selectAnim(first.anim); setCameraMode(first.cam);
+          }
+          syncFullScriptTextarea();
+          renderIdeaSummary();
+          renderStoryboard();
+          renderVoiceLinesList();
+          updateRenderPageSummary();
+          studioProjectSelect.value = activeStudioProjectId;
+          showToast('Proyek Claude/Studio berhasil dimuat ke editor.');
+        } catch (error) { showToast(error.message); }
+      });
 
       document.getElementById('btn-export-sb').addEventListener('click', () => {
         const jsonTxt = JSON.stringify({

@@ -1,3 +1,4 @@
+import { handleMcpRequest } from "./mcp.js";
 const MODEL = "@cf/qwen/qwen3.8-27b";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -126,6 +127,8 @@ async function searchWeb(query) {
 
 export default {
   async fetch(request, env) {
+    const mcpResponse = await handleMcpRequest(request, env);
+    if (mcpResponse) return mcpResponse;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {

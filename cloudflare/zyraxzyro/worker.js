@@ -152,8 +152,8 @@ export default {
       });
     }
     if (url.pathname.startsWith("/api/studio/projects")) {
-      if (request.headers.get("Authorization") !== `Bearer ${env.MCP_API_KEY || ""}` || !env.MCP_API_KEY) {
-        return json({ error: "Unauthorized. Masukkan kunci Studio yang sama dengan MCP_API_KEY." }, 401);
+      if (request.headers.get("Authorization") !== `Bearer ${env.STUDIO_API_KEY || ""}` || !env.STUDIO_API_KEY) {
+        return json({ error: "Unauthorized. Konfigurasikan STUDIO_API_KEY sebagai Worker secret." }, 401);
       }
       if (!env.DB) return json({ error: "Database D1 belum terhubung." }, 503);
       const parts = url.pathname.split("/").filter(Boolean);

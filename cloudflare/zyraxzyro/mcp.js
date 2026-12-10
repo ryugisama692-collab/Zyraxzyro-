@@ -97,7 +97,7 @@ const tools = [
 ];
 
 function cleanText(value) {
-  return String(value ?? "").replace(/<think>[\\s\\S]*?<\\/think>/gi, "").trim();
+  return String(value ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 }
 function parseJsonText(value) {
   const s = cleanText(value).replace(/^\uFEFF/, "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -129,7 +129,7 @@ async function callTool(name, args, env) {
     const result = await env.AI.run(MODEL, {
       messages: [
         { role: "system", content: "Kamu adalah Zyra AI, asisten profesional Zyroxzyra Studio untuk produksi animasi, storyboard, karakter, dialog, prompt visual, dan pengelolaan proyek. Jawab dalam bahasa pengguna dan jangan mengaku melakukan tindakan yang belum dilakukan." },
-        { role: "user", content: (context ? "KONTEKS PROYEK:\\n" + context + "\\n\\n" : "") + prompt }
+        { role: "user", content: (context ? "KONTEKS PROYEK:\n" + context + "\n\n" : "") + prompt }
       ],
       max_completion_tokens: 1800, temperature: 0.65, reasoning_effort: "low"
     });

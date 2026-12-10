@@ -2,7 +2,7 @@ import { handleMcpRequest } from "./mcp.js";
 const MODEL = "@cf/qwen/qwen3.8-27b";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Cache-Control": "no-store"
 };

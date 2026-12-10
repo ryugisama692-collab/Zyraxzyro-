@@ -44,3 +44,21 @@ The worker must have its existing Workers AI binding and D1 binding configured. 
 ## Security notes
 
 The MCP endpoint rejects requests without the configured bearer key. Anyone who has this shared key can use all exposed tools, including project deletion. Do not share the key. Review destructive tool confirmations in Claude before allowing deletion.
+
+
+## Sinkronisasi proyek dengan halaman Studio
+
+Halaman storyboard Studio memiliki tombol **Simpan Proyek**, **Pilih proyek tersimpan**, **Muat**, dan **Segarkan**. Data proyek disimpan pada tabel D1 `studio_projects` yang sama dengan tools MCP `list_projects`, `get_project`, `save_project`, dan `update_project`. Dengan demikian, proyek yang Claude simpan dapat dimuat ke editor Studio, dan proyek yang Studio simpan dapat dibaca Claude.
+
+Keamanan:
+- Buat secret `STUDIO_API_KEY` yang berbeda dari `MCP_API_KEY`.
+- Halaman Studio meminta `STUDIO_API_KEY` saat pertama kali pengguna memakai fitur proyek. Kunci hanya disimpan di memori halaman sampai halaman ditutup/di-refresh; tidak ditanam di HTML atau localStorage.
+- Jangan gunakan ulang kunci MCP Claude sebagai kunci Studio.
+- Endpoint proyek Studio memerlukan header `Authorization: Bearer <STUDIO_API_KEY>`.
+
+Set secret Studio:
+```bash
+npx wrangler secret put STUDIO_API_KEY
+```
+
+Konektor MCP Claude tetap menggunakan `MCP_API_KEY` seperti petunjuk di atas.

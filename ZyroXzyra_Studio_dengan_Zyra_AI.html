@@ -3284,7 +3284,7 @@
       const studioProjectSelect = document.getElementById('studio-project-select');
       function getStudioProjectToken() {
         if (studioProjectToken) return studioProjectToken;
-        const value = window.prompt('Masukkan MCP_API_KEY Cloudflare untuk mengakses proyek bersama:');
+        const value = window.prompt('Masukkan STUDIO_API_KEY Cloudflare untuk mengakses proyek bersama:');
         if (!value || value.trim().length < 24) throw new Error('Kunci tidak valid atau dibatalkan.');
         studioProjectToken = value.trim();
         return studioProjectToken;

@@ -36,7 +36,7 @@ The worker must have its existing Workers AI binding and D1 binding configured. 
 
 ## Smoke checks
 
-- Open `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/mcp` in a browser. It should identify itself as the Zyroxzyra Studio MCP endpoint.
+- Open `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/health` in a browser to check the Worker. The MCP endpoint itself accepts authenticated POST requests at `/mcp`.
 - In Claude, connect the connector and call `studio_status`.
 - Test `ask_zyra` and `generate_storyboard`.
 - Test project CRUD using a small test project before storing important work.

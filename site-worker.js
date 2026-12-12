@@ -30,11 +30,11 @@ async function instagramProfile(request) {
     const description = getIGMeta(html, "og:description");
     const image = getIGMeta(html, "og:image");
     if (!title && !description && !image) return json({ ok: false, error: "Instagram tidak memberikan metadata profil. Profil mungkin privat, dibatasi, atau permintaan otomatis ditolak." }, 502);
-    const stats = description.match(/([\\d.,KMB]+)\\s+Followers[,·]\\s*([\\d.,KMB]+)\\s+Following[,·]\\s*([\\d.,KMB]+)\\s+Posts/i);
+    const stats = description.match(/([\d.,KMB]+)\s+Followers[,·]\s*([\d.,KMB]+)\s+Following[,·]\s*([\d.,KMB]+)\s+Posts/i);
     const nameMatch = title.match(/^(.+?)\\s*\\(@?[^)]+\\)/);
     return json({
       ok: true, username, name: nameMatch ? nameMatch[1].trim() : username, title, bio: description,
-      image: /^https:\\/\\//i.test(image) ? image : null,
+      image: /^https:\/\//i.test(image) ? image : null,
       followers: stats?.[1] || null, following: stats?.[2] || null, posts: stats?.[3] || null,
       profileUrl: "https://www.instagram.com/" + encodeURIComponent(username) + "/",
       note: "Hanya metadata publik yang diberikan Instagram. Angka atau bio dapat tidak tersedia dan bukan data real-time yang dijamin."

@@ -1,5 +1,5 @@
 const SITE_HTML = "https://raw.githubusercontent.com/ryugisama692-collab/Zyraxzyro-/main/ZyroXzyra_Studio_dengan_Zyra_AI.html";
-const IG_VIEWER_HTML = "https://raw.githubusercontent.com/ryugisama692-collab/Zyraxzyro-/feature/ig-profile-viewer/ig-profile-viewer.html";
+const IG_VIEWER_HTML = "https://raw.githubusercontent.com/ryugisama692-collab/Zyraxzyro-/main/ig-profile-viewer.html";
 
 export default {
   async fetch(request, env) {

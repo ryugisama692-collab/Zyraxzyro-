@@ -1,4 +1,5 @@
 import { handleMcpRequest } from "./mcp.js";
+import { handleInstagramProfile } from "./instagram.js";
 const MODEL = "@cf/qwen/qwen3.8-27b";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -131,6 +132,10 @@ export default {
     if (mcpResponse) return mcpResponse;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
+    if (url.pathname === "/api/instagram/profile") {
+      if (request.method !== "GET") return json({ error: "Method tidak didukung." }, 405);
+      return handleInstagramProfile(request);
+    }
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       let databaseStatus = "missing_d1_binding";
       if (env.DB && typeof env.DB.prepare === "function") {

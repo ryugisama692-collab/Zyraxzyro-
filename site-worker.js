@@ -26,9 +26,9 @@ async function instagramProfile(request) {
     if (upstream.status === 404) return json({ ok: false, error: "Profil tidak ditemukan atau tidak dapat diakses." }, 404);
     if (!upstream.ok) return json({ ok: false, error: "Instagram membatasi permintaan otomatis (HTTP " + upstream.status + "). Coba lagi nanti atau buka profil langsung." }, 502);
     const html = await upstream.text();
-    const title = getIGMeta(html, "og:title");
-    const description = getIGMeta(html, "og:description");
-    const image = getIGMeta(html, "og:image");
+    const title = getIGMeta(html, "title");
+    const description = getIGMeta(html, "description");
+    const image = getIGMeta(html, "image");
     if (!title && !description && !image) return json({ ok: false, error: "Instagram tidak memberikan metadata profil. Profil mungkin privat, dibatasi, atau permintaan otomatis ditolak." }, 502);
     const stats = description.match(/([\d.,KMB]+)\s+Followers[,·]\s*([\d.,KMB]+)\s+Following[,·]\s*([\d.,KMB]+)\s+Posts/i);
     const nameMatch = title.match(/^(.+?)\\s*\\(@?[^)]+\\)/);

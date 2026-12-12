@@ -7,8 +7,8 @@ function decodeIG(value = "") {
 }
 function getIGMeta(html, key) {
   const patterns = [
-    new RegExp('<meta[^>]+property=["\\\\']og:' + key + '["\\\\'][^>]+content=["\\\\']([^"\\\\']*)["\\\\']', "i"),
-    new RegExp('<meta[^>]+content=["\\\\']([^"\\\\']*)["\\\\'][^>]+property=["\\\\']og:' + key + '["\\\\']', "i")
+    new RegExp("<meta[^>]+property=[\"']og:" + key + "[\"'][^>]+content=[\"']([^\"']*)[\"']", "i"),
+    new RegExp("<meta[^>]+content=[\"']([^\"']*)[\"'][^>]+property=[\"']og:" + key + "[\"']", "i")
   ];
   for (const pattern of patterns) { const match = html.match(pattern); if (match) return decodeIG(match[1]); }
   return "";

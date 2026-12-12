@@ -3,13 +3,12 @@ const IG_VIEWER_HTML = "https://raw.githubusercontent.com/ryugisama692-collab/Zy
 
 const IG_CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
 function decodeIG(value = "") {
-  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#([0-9]+);/g, (_, n) => String.fromCodePoint(Number(n)));
 }
-function getIGMeta(html, property) {
-  const escaped = property.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const IG_VIEWER_HTML = "https://raw.githubusercontent.com/ryugisama692-collab/Zyraxzyro-/main/ig-profile-viewer.html";");
+function getIGMeta(html, key) {
   const patterns = [
-    new RegExp('<meta[^>]+property=["\\']' + escaped + '["\\'][^>]+content=["\\']([^"\\']*)["\\']', "i"),
-    new RegExp('<meta[^>]+content=["\\']([^"\\']*)["\\'][^>]+property=["\\']' + escaped + '["\\']', "i")
+    new RegExp('<meta[^>]+property=["\\\\']og:' + key + '["\\\\'][^>]+content=["\\\\']([^"\\\\']*)["\\\\']', "i"),
+    new RegExp('<meta[^>]+content=["\\\\']([^"\\\\']*)["\\\\'][^>]+property=["\\\\']og:' + key + '["\\\\']', "i")
   ];
   for (const pattern of patterns) { const match = html.match(pattern); if (match) return decodeIG(match[1]); }
   return "";

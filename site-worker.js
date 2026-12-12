@@ -1,4 +1,5 @@
 const SITE_HTML = "https://raw.githubusercontent.com/ryugisama692-collab/Zyraxzyro-/main/ZyroXzyra_Studio_dengan_Zyra_AI.html";
+const IG_VIEWER_HTML = "https://raw.githubusercontent.com/ryugisama692-collab/Zyraxzyro-/feature/ig-profile-viewer/ig-profile-viewer.html";
 
 export default {
   async fetch(request, env) {
@@ -19,11 +20,12 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    if (url.pathname !== "/" && url.pathname !== "/index.html" && url.pathname !== "/ZyroXzyra_Studio_dengan_Zyra_AI.html") {
+    const isIgViewer = url.pathname === "/ig-profile-viewer" || url.pathname === "/ig-profile-viewer.html";
+    if (!isIgViewer && url.pathname !== "/" && url.pathname !== "/index.html" && url.pathname !== "/ZyroXzyra_Studio_dengan_Zyra_AI.html") {
       return new Response("Not Found", { status: 404 });
     }
     try {
-      const upstream = await fetch(SITE_HTML, { headers: { Accept: "text/html" }, cf: { cacheTtl: 60, cacheEverything: true } });
+      const upstream = await fetch(isIgViewer ? IG_VIEWER_HTML : SITE_HTML, { headers: { Accept: "text/html" }, cf: { cacheTtl: 60, cacheEverything: true } });
       if (!upstream.ok) {
         return new Response("Website sedang disinkronkan. Silakan coba lagi.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "60" } });
       }
